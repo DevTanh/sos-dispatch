@@ -1,0 +1,96 @@
+# Chạy toàn hệ thống:  cp .env.example .env  (sửa giá trị)  rồi  docker compose up -d --build
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: sos
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sos}
+      POSTGRES_DB: sos
+    volumes: [pgdata:/var/lib/postgresql/data]
+    ports: ["127.0.0.1:5432:5432"]   # chỉ mở cho máy cục bộ (phục vụ chế độ phát triển)
+    healthcheck:
+      # -h 127.0.0.1: kiểm tra qua TCP. Khi khởi tạo lần đầu, Postgres chạy một máy chủ tạm chỉ nghe socket nội bộ;
+      # kiểm tra qua socket sẽ báo "healthy" quá sớm khiến migrate kết nối TCP bị từ chối.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U sos -d sos"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    build: { context: ., dockerfile: deploy/Dockerfile.migrate }
+    environment:
+      DSN: postgres://sos:${POSTGRES_PASSWORD:-sos}@db:5432/sos?sslmode=disable
+    # Thử lại tối đa ~60 giây phòng khi CSDL chưa nhận kết nối
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        for i in $$(seq 1 30); do
+          goose -dir /migrations postgres "$$DSN" up && exit 0
+          echo "Chưa migrate được, thử lại sau 2 giây ($$i/30)…"; sleep 2
+        done
+        exit 1
+    depends_on: { db: { condition: service_healthy } }
+    restart: "no"
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgres://sos:${POSTGRES_PASSWORD:-sos}@db:5432/sos?sslmode=disable
+      JWT_SECRET: ${JWT_SECRET:?hãy đặt JWT_SECRET trong .env}
+      MEDIA_API_URL: http://mediamtx:9997
+      MEDIA_BASE_PATH: /media
+      GOONG_MAPTILES_KEY: ${GOONG_MAPTILES_KEY:-}
+      STUN_URLS: stun:${PUBLIC_HOST:-localhost}:3478
+      TURN_URLS: turn:${PUBLIC_HOST:-localhost}:3478?transport=udp,turn:${PUBLIC_HOST:-localhost}:3478?transport=tcp
+      TURN_SECRET: ${TURN_SECRET:?hãy đặt TURN_SECRET trong .env}
+      SOS_LIMIT: ${SOS_LIMIT:-3}
+      SOS_WINDOW_MIN: ${SOS_WINDOW_MIN:-10}
+      TRUST_PROXY: "true"
+      SEED_DEMO: ${SEED_DEMO:-true}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  mediamtx:
+    image: bluenviron/mediamtx:1.22.1
+    volumes: ["./deploy/mediamtx.yml:/mediamtx.yml:ro"]
+    environment:
+      MTX_AUTHHTTPADDRESS: http://backend:8080/internal/media/auth
+      MTX_WEBRTCADDITIONALHOSTS: ${PUBLIC_IP:-127.0.0.1}
+    ports:
+      - "8189:8189/udp"   # media WebRTC (ICE/UDP)
+      - "8189:8189/tcp"   # media WebRTC (ICE/TCP, dự phòng)
+    depends_on: [backend]
+    restart: unless-stopped
+
+  coturn:
+    image: coturn/coturn:4.6
+    command: >
+      -n --log-file=stdout --fingerprint --no-cli --no-multicast-peers
+      --realm=${PUBLIC_HOST:-localhost} --use-auth-secret --static-auth-secret=${TURN_SECRET}
+      --listening-port=3478 --min-port=49160 --max-port=49200
+      --external-ip=${PUBLIC_IP:-127.0.0.1}
+    ports:
+      - "3478:3478/udp"
+      - "3478:3478/tcp"
+      - "49160-49200:49160-49200/udp"
+    restart: unless-stopped
+
+  web:
+    build: { context: ., dockerfile: deploy/Dockerfile.web }
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+    ports:
+     - "8080:80"
+     - "8443:443"
+     - "8081:81"   # người báo SOS
+     - "8082:82"   # đội xử lý
+    volumes: [caddy_data:/data, caddy_config:/config]
+    depends_on: [backend, mediamtx]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
