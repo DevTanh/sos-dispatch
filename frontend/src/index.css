@@ -3,16 +3,31 @@
 @tailwind utilities;
 
 html, body, #root { height: 100%; }
-body { @apply bg-slate-50 text-slate-800 antialiased; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-.btn { @apply inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold text-white transition disabled:opacity-50 disabled:cursor-not-allowed; }
-.btn-blue { @apply bg-brand hover:bg-blue-800; }
-.btn-green { @apply bg-green-700 hover:bg-green-800; }
-.btn-red { @apply bg-red-700 hover:bg-red-800; }
-.btn-orange { @apply bg-orange-600 hover:bg-orange-700; }
-.btn-gray { @apply bg-slate-200 text-slate-800 hover:bg-slate-300; }
-.input { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand focus:ring-1 focus:ring-brand; }
-.card { @apply rounded-xl border border-slate-200 bg-white p-3 shadow-sm; }
-.th { @apply bg-slate-100 px-3 py-2 text-left text-xs font-semibold uppercase text-slate-600; }
-.td { @apply border-t border-slate-100 px-3 py-2 text-sm; }
-@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(229,57,53,.55); } 100% { box-shadow: 0 0 0 28px rgba(229,57,53,0); } }
-.sos-btn { animation: pulse-ring 1.8s infinite; }
+body { @apply bg-paper font-sans text-ink antialiased; font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid theme('colors.ink'); outline-offset: 2px; }
+
+/* Nút: nền mực cho hành động chính; màu tín hiệu chỉ dùng khi có nguy cơ */
+.btn { @apply inline-flex min-h-[40px] items-center justify-center gap-2 rounded border border-transparent px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45; }
+.btn-ink { @apply bg-ink text-panel hover:bg-black; }
+.btn-ok { @apply bg-ok text-white hover:bg-ok-dark; }
+.btn-danger { @apply bg-signal text-white hover:bg-signal-dark; }
+.btn-line { @apply border-ink/40 bg-transparent text-ink hover:bg-ink/5; }
+.btn-lg { @apply min-h-[56px] text-base; }
+
+.input { @apply w-full rounded border border-line bg-white px-3 py-2 text-sm text-ink placeholder:text-muted/70 focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink; }
+.label { @apply mb-1 block text-sm font-medium text-ink; }
+
+/* Mặt bảng phẳng, phân vùng bằng đường kẻ thay cho thẻ đổ bóng */
+.surface { @apply border border-line bg-panel; }
+.section { @apply border-t border-line py-3; }
+.section-title { @apply mb-2 text-sm font-semibold text-muted; }
+
+.th { @apply border-b border-line bg-paper px-3 py-2 text-left text-sm font-semibold text-muted; }
+.td { @apply border-b border-line/70 px-3 py-2 text-sm; }
+.code { @apply font-cond font-bold tracking-wide; }
+.link { @apply font-medium text-ok-dark underline underline-offset-2 hover:text-ink; }
+
+/* Nhấp nháy chỉ dùng cho sự cố mới chưa xử lý */
+@keyframes new-ping { 0% { box-shadow: 0 0 0 0 rgba(199,40,31,.55); } 100% { box-shadow: 0 0 0 18px rgba(199,40,31,0); } }
+.pin-new { animation: new-ping 1.6s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) { .pin-new { animation: none; } * { scroll-behavior: auto !important; } }
