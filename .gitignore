@@ -1,0 +1,29 @@
+# Bí mật & cấu hình cục bộ
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Go
+backend/bin/
+*.test
+*.out
+
+# Node / Vite
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# Dữ liệu chạy
+pgdata/
+caddy_data/
+caddy_config/
+
+# Hệ điều hành / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+__pycache__/
+e2e/artifacts/
