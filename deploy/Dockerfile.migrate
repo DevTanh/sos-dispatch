@@ -1,0 +1,10 @@
+# Goose (migration): tải bản dựng sẵn, nhanh hơn nhiều so với biên dịch từ mã nguồn
+FROM alpine:3.20
+ARG GOOSE_VERSION=v3.24.1
+ARG TARGETARCH
+RUN apk add --no-cache ca-certificates curl \
+ && case "$TARGETARCH" in arm64) A=arm64 ;; *) A=x86_64 ;; esac \
+ && curl -fsSL -o /usr/local/bin/goose "https://github.com/pressly/goose/releases/download/${GOOSE_VERSION}/goose_linux_${A}" \
+ && chmod +x /usr/local/bin/goose && apk del curl
+COPY backend/migrations /migrations
+ENTRYPOINT ["goose", "-dir", "/migrations", "postgres"]

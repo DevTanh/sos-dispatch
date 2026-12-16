@@ -1,0 +1,35 @@
+# Cấu hình MediaMTX cho hệ thống SOS: chỉ bật WebRTC (WHIP/WHEP), mọi yêu cầu được xác thực qua Backend.
+logLevel: info
+
+# Tắt các giao thức không dùng (đề tài không dùng camera IP/RTSP)
+rtsp: no
+rtmp: no
+hls: no
+srt: no
+
+# Xác thực qua HTTP: MediaMTX gọi Backend cho mỗi yêu cầu phát (publish) hoặc xem (read)
+authMethod: http
+# authHTTPAddress được đặt qua biến môi trường MTX_AUTHHTTPADDRESS (xem docker-compose.yml)
+authHTTPAddress:
+authHTTPExclude:
+  - action: api
+  - action: metrics
+  - action: pprof
+  - action: playback
+
+# Control API: chỉ dùng nội bộ để Backend theo dõi luồng đang phát (không công khai ra ngoài)
+api: yes
+apiAddress: :9997
+
+webrtc: yes
+webrtcAddress: :8889
+webrtcLocalUDPAddress: :8189
+webrtcLocalTCPAddress: :8189
+webrtcAllowOrigins: ["*"]
+# Địa chỉ công khai của máy chủ để trình duyệt kết nối media (đặt IP/tên miền VPS khi triển khai)
+# webrtcAdditionalHosts được đặt qua biến môi trường MTX_WEBRTCADDITIONALHOSTS
+webrtcAdditionalHosts: []
+webrtcICEServers2: []
+
+paths:
+  all_others:

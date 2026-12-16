@@ -1,0 +1,38 @@
+(app) {
+	encode gzip
+
+	handle /api/* {
+		reverse_proxy backend:8080
+	}
+	handle /ws {
+		reverse_proxy backend:8080
+	}
+	# WHIP/WHEP của MediaMTX: bỏ tiền tố /media trước khi chuyển tiếp
+	handle_path /media/* {
+		reverse_proxy mediamtx:8889
+	}
+	# Đường /internal/* (callback xác thực MediaMTX) KHÔNG được công khai ra ngoài.
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# Cổng hiện tại dành cho cán bộ trực ban và quản trị viên.
+# SITE_ADDRESS: tên miền (Caddy tự lấy chứng chỉ Let's Encrypt) hoặc "localhost" (chứng chỉ tự ký, dùng khi thử trên máy).
+{$SITE_ADDRESS:localhost} {
+	import app
+}
+
+# Cổng HTTPS riêng cho người báo SOS.
+https://{$SITE_ADDRESS:localhost}:81 {
+	import app
+}
+
+# Cổng HTTPS riêng cho đội xử lý; mở cổng sẽ đưa người dùng thẳng tới giao diện đội.
+https://{$SITE_ADDRESS:localhost}:82 {
+	@root path /
+	redir @root /team 302
+	import app
+}
