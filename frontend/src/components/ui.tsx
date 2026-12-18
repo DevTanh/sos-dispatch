@@ -1,26 +1,38 @@
 import { ReactNode, useEffect, useState } from 'react'
+import { AlertTriangle } from 'lucide-react'
 import { ASSIGNMENT_STATUS, INCIDENT_STATUS, PRIORITY } from '../lib/types'
 
-const incColors: Record<string, string> = {
-  new: 'bg-blue-100 text-blue-800', verified: 'bg-sky-100 text-sky-800', dispatched: 'bg-orange-100 text-orange-800',
-  in_progress: 'bg-amber-100 text-amber-800', closed: 'bg-green-100 text-green-800', false_alarm: 'bg-red-100 text-red-800',
-}
-const asgColors: Record<string, string> = {
-  assigned: 'bg-blue-100 text-blue-800', accepted: 'bg-sky-100 text-sky-800', en_route: 'bg-orange-100 text-orange-800',
-  arrived: 'bg-amber-100 text-amber-800', working: 'bg-amber-100 text-amber-800', completed: 'bg-green-100 text-green-800', rejected: 'bg-red-100 text-red-800',
-}
+// Trạng thái = chấm màu + chữ (không dùng nền màu từng dòng để màu chỉ mang nghĩa nghiệp vụ)
+const DOT = { red: 'bg-signal', amber: 'bg-warn', green: 'bg-ok', ink: 'bg-ink', grey: 'bg-muted/50' }
+const incDot: Record<string, keyof typeof DOT> = { new: 'red', verified: 'ink', dispatched: 'amber', in_progress: 'green', closed: 'grey', false_alarm: 'grey' }
+const asgDot: Record<string, keyof typeof DOT> = { assigned: 'amber', accepted: 'ink', en_route: 'green', arrived: 'green', working: 'green', completed: 'grey', rejected: 'red' }
 
-export const Chip = ({ children, cls = 'bg-slate-100 text-slate-700' }: { children: ReactNode; cls?: string }) => (
-  <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${cls}`}>{children}</span>
+export const Status = ({ children, tone = 'grey' }: { children: ReactNode; tone?: keyof typeof DOT }) => (
+  <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-medium">
+    <i className={`inline-block h-2.5 w-2.5 rounded-sm ${DOT[tone]}`} aria-hidden />{children}
+  </span>
 )
-export const IncidentStatus = ({ s }: { s: string }) => <Chip cls={incColors[s]}>{INCIDENT_STATUS[s] ?? s}</Chip>
-export const AssignmentStatus = ({ s }: { s: string }) => <Chip cls={asgColors[s]}>{ASSIGNMENT_STATUS[s] ?? s}</Chip>
-export const PriorityChip = ({ p }: { p: number }) => (
-  <Chip cls={p === 3 ? 'bg-red-100 text-red-800' : p === 1 ? 'bg-slate-100 text-slate-700' : 'bg-yellow-100 text-yellow-800'}>{PRIORITY[p] ?? p}</Chip>
+export const Chip = ({ children }: { children: ReactNode }) => (
+  <span className="inline-block whitespace-nowrap rounded-sm border border-line bg-white px-1.5 py-px text-xs font-medium text-muted">{children}</span>
 )
+export const IncidentStatus = ({ s }: { s: string }) => <Status tone={incDot[s]}>{INCIDENT_STATUS[s] ?? 'Trạng thái khác'}</Status>
+export const AssignmentStatus = ({ s }: { s: string }) => <Status tone={asgDot[s]}>{ASSIGNMENT_STATUS[s] ?? 'Trạng thái nhiệm vụ khác'}</Status>
+
+/** Ưu tiên: mức cao nhất là khối đặc, mức giữa là viền vàng, mức thấp chỉ là chữ. */
+export const PriorityChip = ({ p }: { p: number }) => {
+  const base = 'inline-block whitespace-nowrap rounded-sm px-1.5 py-px font-cond text-sm font-bold leading-5'
+  if (p === 3) return <span className={`${base} bg-signal text-white`}>{PRIORITY[p]}</span>
+  if (p === 2) return <span className={`${base} border border-warn text-warn-ink`}>{PRIORITY[p]}</span>
+  return <span className={`${base} text-muted`}>{PRIORITY[p] ?? p}</span>
+}
+export const priorityEdge = (p: number) => (p === 3 ? 'bg-signal' : p === 2 ? 'bg-warn' : 'bg-line')
 
 export function ErrorBox({ msg }: { msg: string }) {
-  return msg ? <div className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{msg}</div> : null
+  return msg ? (
+    <div role="alert" className="flex items-start gap-2 border-l-4 border-signal bg-signal/10 px-3 py-2 text-sm text-ink">
+      <AlertTriangle size={16} className="mt-0.5 flex-none text-signal" aria-hidden />{msg}
+    </div>
+  ) : null
 }
 
 export function useNow(ms = 1000) {
@@ -31,6 +43,13 @@ export function useNow(ms = 1000) {
 
 export const fmtTime = (iso?: string | null) => (iso ? new Date(iso).toLocaleString('vi-VN', { hour12: false }) : '—')
 export const fmtDist = (m?: number) => (m == null ? '' : m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`)
+/** Thời gian đã trôi qua dạng mm:ss (hoặc h:mm:ss). */
+export const fmtElapsed = (iso: string, now: number) => {
+  const s = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 1000))
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60
+  const mm = String(m).padStart(2, '0'), ss = String(r).padStart(2, '0')
+  return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`
+}
 
 /** Bíp ngắn khi có SOS mới (WebAudio). */
 export function beep() {
@@ -40,4 +59,23 @@ export function beep() {
     o.frequency.value = 880; g.gain.value = 0.08; o.connect(g); g.connect(ctx.destination)
     o.start(); setTimeout(() => { o.stop(); ctx.close() }, 350)
   } catch { /* trình duyệt chặn âm thanh */ }
+}
+
+/** Tiến trình theo chuỗi bước thật (vòng đời sự cố / nhiệm vụ). `current` = chỉ số bước hiện tại; `allDone` = đã xong hết. */
+export function Steps({ steps, current, allDone = false }: { steps: string[]; current: number; allDone?: boolean }) {
+  return (
+    <ol className="relative">
+      {steps.map((label, i) => {
+        const done = allDone || i < current
+        const now = !allDone && i === current
+        return (
+          <li key={label} className="relative flex items-center gap-3 py-2 pl-0">
+            {i < steps.length - 1 && <i className={`absolute left-[7px] top-[26px] h-full w-0.5 ${done ? 'bg-ink' : 'bg-line'}`} aria-hidden />}
+            <i className={`relative z-10 box-border h-4 w-4 flex-none rounded-sm border-2 ${done ? 'border-ink bg-ink' : now ? 'border-ink bg-warn' : 'border-line bg-panel'}`} aria-hidden />
+            <span className={`text-base ${now ? 'font-semibold' : done ? '' : 'text-muted'}`}>{label}{now && <span className="sr-only"> (hiện tại)</span>}</span>
+          </li>
+        )
+      })}
+    </ol>
+  )
 }

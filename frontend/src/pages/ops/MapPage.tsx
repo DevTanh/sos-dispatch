@@ -1,20 +1,24 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { BellRing, MapPin, Phone, Video, X, Copy } from 'lucide-react'
 import { api } from '../../lib/api'
 import type { Assignment, Incident, LogEntry, Team } from '../../lib/types'
-import { PRIORITY } from '../../lib/types'
+import { PRIORITY, logActionLabel } from '../../lib/types'
 import MapView, { MapMarker } from '../../components/MapView'
 import VideoPlayer from '../../components/VideoPlayer'
-import { AssignmentStatus, Chip, ErrorBox, IncidentStatus, PriorityChip, fmtDist, fmtTime } from '../../components/ui'
+import { AssignmentStatus, Chip, ErrorBox, IncidentStatus, PriorityChip, fmtDist, fmtElapsed, fmtTime, priorityEdge, useNow } from '../../components/ui'
 import { useOpsData } from './OpsLayout'
 
 export default function MapPage() {
-  const { incidents, teams, types, alertInc, dismissAlert } = useOpsData()
+  const { incidents, teams, alertInc, dismissAlert } = useOpsData()
   const [params, setParams] = useSearchParams()
   const selId = Number(params.get('incident')) || null
   const select = useCallback((id: number | null) => setParams(id ? { incident: String(id) } : {}), [setParams])
+  const now = useNow(1000)
 
   const sel = incidents.find((i) => i.id === selId) ?? null
+  // Hàng đợi: ưu tiên cao trước, cùng mức thì chờ lâu hơn trước
+  const queue = useMemo(() => [...incidents].sort((a, b) => b.priority - a.priority || +new Date(a.createdAt) - +new Date(b.createdAt)), [incidents])
   const markers = useMemo<MapMarker[]>(() => {
     const m: MapMarker[] = incidents.map((i) => ({
       id: 'i' + i.id, lat: i.lat, lng: i.lng, kind: i.status === 'new' ? 'incident-new' : 'incident', label: i.code, selected: i.id === selId,
@@ -30,37 +34,55 @@ export default function MapPage() {
   return (
     <div className="flex h-full min-h-0 flex-col">
       {alertInc && (
-        <div data-testid="sos-alert" className="flex items-center justify-between bg-red-100 px-4 py-2 text-sm font-semibold text-red-800">
-          <span>🔔 SOS mới: {alertInc.code} {alertInc.reporterName && `– ${alertInc.reporterName}`}</span>
+        <div data-testid="sos-alert" role="alert" className="flex flex-wrap items-center justify-between gap-2 bg-signal px-4 py-2 text-white">
+          <span className="inline-flex items-center gap-2 font-semibold"><BellRing size={18} aria-hidden />SOS mới <span className="code text-lg">{alertInc.code}</span>{alertInc.reporterName && <span className="font-normal">· {alertInc.reporterName}</span>}</span>
           <span className="flex gap-2">
-            <button className="btn btn-red py-1" onClick={() => { select(alertInc.id); dismissAlert() }}>Mở</button>
-            <button className="btn btn-gray py-1" onClick={dismissAlert}>Đóng</button>
+            <button className="btn min-h-[32px] bg-white py-1 text-signal-dark hover:bg-panel" onClick={() => { select(alertInc.id); dismissAlert() }}>Mở sự cố</button>
+            <button className="btn min-h-[32px] border-white/60 py-1 text-white hover:bg-white/10" onClick={dismissAlert}>Bỏ qua</button>
           </span>
         </div>
       )}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:flex-row">
-        <div className="relative min-h-[260px] min-w-0 flex-1">
-          <MapView className="h-full w-full" markers={markers} onSelect={onSelect} />
-          <div className="absolute left-3 top-3 max-h-[70%] w-60 overflow-y-auto rounded-xl bg-white/95 p-2 shadow">
-            <div className="mb-1 px-1 text-xs font-semibold uppercase text-slate-500">Sự cố đang mở ({incidents.length})</div>
-            {incidents.length === 0 && <div className="px-1 py-2 text-xs text-slate-500">Hiện không có sự cố nào.</div>}
-            {incidents.map((i) => (
-              <button key={i.id} data-testid="incident-row" onClick={() => select(i.id)}
-                className={`mb-1 block w-full rounded-lg border px-2 py-1.5 text-left text-xs ${i.id === selId ? 'border-brand bg-blue-50' : 'border-slate-200 bg-white'}`}>
-                <div className="flex items-center justify-between"><b>{i.code}</b><IncidentStatus s={i.status} /></div>
-                <div className="mt-0.5 flex items-center gap-1 text-slate-500">
-                  <PriorityChip p={i.priority} />{i.streamActive && <span className="text-red-600">● video</span>}{i.duplicateOf && <span className="text-amber-700">nghi trùng</span>}
+        <section className="flex max-h-56 w-full flex-none flex-col border-b border-line bg-panel lg:max-h-none lg:w-72 lg:border-b-0 lg:border-r" aria-label="Hàng đợi sự cố">
+          <h2 className="border-b border-line px-4 py-3 text-sm font-semibold">Sự cố đang mở <span className="code ml-1 text-base">{incidents.length}</span></h2>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {queue.length === 0 && <p className="px-4 py-6 text-sm text-muted">Chưa có sự cố nào. Khi có người bấm SOS, tin sẽ hiện ở đây cùng âm báo.</p>}
+            {queue.map((i) => (
+              <button key={i.id} data-testid="incident-row" onClick={() => select(i.id)} aria-current={i.id === selId}
+                className={`relative block w-full border-b border-line/70 py-2.5 pl-5 pr-3 text-left hover:bg-white ${i.id === selId ? 'bg-white' : ''}`}>
+                <i className={`absolute inset-y-0 left-0 w-1.5 ${priorityEdge(i.priority)}`} aria-hidden />
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="code text-lg leading-none">{i.code}</span>
+                  <span className="code text-sm text-muted" title="Thời gian từ lúc nhận tin">{fmtElapsed(i.createdAt, now)}</span>
+                </div>
+                <div className="mt-1 truncate text-sm">{i.typeName || 'Chưa phân loại'}</div>
+                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <IncidentStatus s={i.status} />
+                  {i.streamActive && <span className="inline-flex items-center gap-1 text-xs font-medium text-signal"><Video size={12} aria-hidden />Có video</span>}
+                  {i.duplicateOf && <span className="text-xs font-medium text-warn-ink">Nghi trùng</span>}
                 </div>
               </button>
             ))}
           </div>
-          <div className="absolute bottom-3 right-3 rounded bg-white/90 px-2 py-1 text-xs shadow">🔴 Sự cố &nbsp; 🔵 Đội sẵn sàng &nbsp; 🟠 Đội đang xử lý</div>
+        </section>
+        <div className="relative min-h-[260px] min-w-0 flex-1">
+          <MapView className="h-full w-full" markers={markers} onSelect={onSelect} />
+          <div className="absolute bottom-3 left-3 space-y-1 border border-line bg-panel/95 px-3 py-2 text-xs">
+            <div className="flex items-center gap-2"><i className="h-3 w-3 rounded-sm bg-signal" aria-hidden />Sự cố</div>
+            <div className="flex items-center gap-2"><i className="h-3 w-3 rounded-full bg-ok" aria-hidden />Đội sẵn sàng</div>
+            <div className="flex items-center gap-2"><i className="h-3 w-3 rounded-full bg-warn" aria-hidden />Đội đang xử lý</div>
+            <div className="flex items-center gap-2"><i className="h-3 w-3 rounded-full bg-muted/60" aria-hidden />Đội ngoại tuyến</div>
+          </div>
         </div>
         {sel && <DetailPanel key={sel.id} inc={sel} teams={teams} onClose={() => select(null)} />}
       </div>
     </div>
   )
 }
+
+const Row = ({ k, children }: { k: string; children: React.ReactNode }) => (
+  <div className="grid grid-cols-[88px_minmax(0,1fr)] gap-2 py-1 text-sm"><dt className="text-muted">{k}</dt><dd>{children}</dd></div>
+)
 
 function DetailPanel({ inc, teams, onClose }: { inc: Incident; teams: Team[]; onClose: () => void }) {
   const { types } = useOpsData()
@@ -94,76 +116,94 @@ function DetailPanel({ inc, teams, onClose }: { inc: Incident; teams: Team[]; on
     setTypeId(id)
     const t = types.find((x) => x.id === id); if (t) setPrio(t.defaultPriority)
   }
+  const coords = `${inc.lat.toFixed(5)}, ${inc.lng.toFixed(5)}`
 
   return (
-    <aside className="w-full flex-none overflow-y-auto border-l border-slate-200 bg-white p-4 lg:w-[400px]" data-testid="detail-panel">
-      <div className="mb-2 flex items-center justify-between">
-        <div className="flex items-center gap-2 text-lg font-bold">{inc.code} <IncidentStatus s={inc.status} /></div>
-        <button className="text-slate-500" onClick={onClose}>✕</button>
-      </div>
-      <VideoPlayer incidentId={inc.id} active={inc.streamActive} />
-      <div className="card mt-3 space-y-1 text-sm">
-        <div>📍 {inc.lat.toFixed(5)}, {inc.lng.toFixed(5)} <Chip>±{Math.round(inc.accuracyM)} m</Chip></div>
-        <div>👤 {inc.reporterName || 'Ẩn danh'} {inc.reporterPhone && <a className="text-brand underline" href={`tel:${inc.reporterPhone}`}>· {inc.reporterPhone}</a>}</div>
-        <div>🕒 Nhận lúc {fmtTime(inc.createdAt)}</div>
-        <div>🏷 {inc.typeName || 'Chưa phân loại'} · <PriorityChip p={inc.priority} /></div>
-        {inc.duplicateOf && <div className="rounded bg-amber-50 px-2 py-1 text-amber-800">⚠ Nghi trùng với sự cố #{inc.duplicateOf} (cùng khu vực trong 15 phút).</div>}
-      </div>
-      <ErrorBox msg={err} />
+    <aside className="w-full flex-none overflow-y-auto border-t border-line bg-panel lg:w-[400px] lg:border-l lg:border-t-0" data-testid="detail-panel">
+      <header className="flex items-start justify-between gap-2 border-b border-line px-4 py-3">
+        <div>
+          <div className="code text-3xl leading-none">{inc.code}</div>
+          <div className="mt-2 flex flex-wrap items-center gap-3"><IncidentStatus s={inc.status} /><PriorityChip p={inc.priority} /></div>
+        </div>
+        <button className="rounded p-1.5 text-muted hover:bg-ink/10 hover:text-ink" onClick={onClose} aria-label="Đóng chi tiết"><X size={18} /></button>
+      </header>
+      <div className="space-y-0 px-4 pb-6">
+        <div className="py-3"><VideoPlayer incidentId={inc.id} active={inc.streamActive} /></div>
 
-      {inc.status === 'new' && (
-        <div className="mt-3 space-y-2">
-          <div className="grid grid-cols-2 gap-2">
-            <select data-testid="sel-type" className="input" value={typeId} onChange={(e) => onType(e.target.value)}>
-              <option value="">Loại sự cố…</option>
-              {types.filter((t) => t.active).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-            </select>
-            <select data-testid="sel-prio" className="input" value={prio} onChange={(e) => setPrio(Number(e.target.value))}>
-              {[1, 2, 3].map((p) => <option key={p} value={p}>Ưu tiên: {PRIORITY[p]}</option>)}
-            </select>
+        <dl className="section">
+          <Row k="Vị trí">
+            <span className="inline-flex flex-wrap items-center gap-x-2"><MapPin size={14} className="text-muted" aria-hidden />{coords} <Chip>±{Math.round(inc.accuracyM)} m</Chip>
+              <button className="text-muted hover:text-ink" aria-label="Sao chép tọa độ" onClick={() => navigator.clipboard?.writeText(coords)}><Copy size={13} /></button></span>
+          </Row>
+          <Row k="Người báo">{inc.reporterName || 'Ẩn danh'} {inc.reporterPhone && <a className="link ml-1 inline-flex items-center gap-1" href={`tel:${inc.reporterPhone}`}><Phone size={13} aria-hidden />{inc.reporterPhone}</a>}</Row>
+          <Row k="Nhận lúc">{fmtTime(inc.createdAt)}</Row>
+          <Row k="Loại">{inc.typeName || 'Chưa phân loại'}</Row>
+        </dl>
+        {inc.duplicateOf && <div className="mb-3 border-l-4 border-warn bg-warn/15 px-3 py-2 text-sm">Nghi trùng với sự cố #{inc.duplicateOf} (cùng khu vực trong 15 phút). Kiểm tra trước khi điều động.</div>}
+        <ErrorBox msg={err} />
+
+        {inc.status === 'new' && (
+          <div className="section space-y-2">
+            <div className="section-title">Xác minh</div>
+            <div className="grid grid-cols-2 gap-2">
+              <select data-testid="sel-type" aria-label="Loại sự cố" className="input" value={typeId} onChange={(e) => onType(e.target.value)}>
+                <option value="">Loại sự cố…</option>
+                {types.filter((t) => t.active).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </select>
+              <select data-testid="sel-prio" aria-label="Mức ưu tiên" className="input" value={prio} onChange={(e) => setPrio(Number(e.target.value))}>
+                {[1, 2, 3].map((p) => <option key={p} value={p}>Ưu tiên: {PRIORITY[p]}</option>)}
+              </select>
+            </div>
+            <div className="flex gap-2">
+              <button data-testid="btn-verify" className="btn btn-ink flex-1" disabled={busy} onClick={() => run(() => post('verify', { typeId: typeId || null, priority: prio }))}>Xác minh</button>
+              <button className="btn btn-line flex-1" disabled={busy} onClick={() => run(() => post('false-alarm', { note: 'Tin báo sai' }))}>Báo sai</button>
+            </div>
           </div>
-          <div className="flex gap-2">
-            <button data-testid="btn-verify" className="btn btn-green flex-1" disabled={busy} onClick={() => run(() => post('verify', { typeId: typeId || null, priority: prio }))}>Xác minh</button>
-            <button className="btn btn-red flex-1" disabled={busy} onClick={() => run(() => post('false-alarm', { note: 'Tin báo sai' }))}>Báo sai</button>
+        )}
+        {inc.status === 'verified' && (
+          <div className="section"><button className="btn btn-line w-full" disabled={busy} onClick={() => run(() => post('false-alarm', { note: 'Báo sai sau xác minh' }))}>Đánh dấu báo sai / hủy</button></div>
+        )}
+
+        {asg.length > 0 && (
+          <div className="section">
+            <div className="section-title">Đội được điều động</div>
+            {asg.map((a) => <div key={a.id} className="flex items-center justify-between py-1 text-sm"><span className="font-medium">{a.teamName}</span><AssignmentStatus s={a.status} /></div>)}
           </div>
-        </div>
-      )}
-      {inc.status === 'verified' && (
-        <button className="btn btn-red mt-3 w-full" disabled={busy} onClick={() => run(() => post('false-alarm', { note: 'Báo sai sau xác minh' }))}>Đánh dấu báo sai / hủy</button>
-      )}
+        )}
 
-      {asg.length > 0 && (
-        <div className="card mt-3">
-          <div className="mb-1 text-xs font-semibold uppercase text-slate-500">Đội được điều động</div>
-          {asg.map((a) => <div key={a.id} className="flex items-center justify-between py-1 text-sm"><span>{a.teamName}</span><AssignmentStatus s={a.status} /></div>)}
-        </div>
-      )}
+        {canDispatch && (
+          <div className="section">
+            <div className="section-title">Đội gợi ý: gần nhất và sẵn sàng</div>
+            {nearby.length === 0 && <p className="py-1 text-sm text-muted">Không có đội sẵn sàng trong bán kính 20 km.</p>}
+            {nearby.map((t) => (
+              <label key={t.id} className="flex cursor-pointer items-center gap-3 py-2 text-sm hover:bg-white">
+                <input data-testid="team-check" type="checkbox" className="h-4 w-4 accent-ink" checked={picked.includes(t.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, t.id] : picked.filter((x) => x !== t.id))} />
+                <span className="flex-1 font-medium">{t.name}</span><span className="code text-muted">{fmtDist(t.distanceM)}</span>
+              </label>
+            ))}
+            <button data-testid="btn-dispatch" className="btn btn-ink mt-2 w-full" disabled={busy || picked.length === 0}
+              onClick={() => run(async () => { await post('dispatch', { teamIds: picked }); setPicked([]) })}>Điều động đội đã chọn{picked.length > 0 && ` (${picked.length})`}</button>
+          </div>
+        )}
 
-      {canDispatch && (
-        <div className="card mt-3">
-          <div className="mb-1 text-xs font-semibold uppercase text-slate-500">Đội gợi ý (gần nhất, sẵn sàng)</div>
-          {nearby.length === 0 && <div className="py-1 text-sm text-slate-500">Không có đội sẵn sàng trong bán kính 20 km.</div>}
-          {nearby.map((t) => (
-            <label key={t.id} className="flex items-center gap-2 py-1 text-sm">
-              <input data-testid="team-check" type="checkbox" checked={picked.includes(t.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, t.id] : picked.filter((x) => x !== t.id))} />
-              <span className="flex-1">{t.name}</span><span className="text-slate-500">{fmtDist(t.distanceM)}</span>
-            </label>
-          ))}
-          <button data-testid="btn-dispatch" className="btn btn-blue mt-2 w-full" disabled={busy || picked.length === 0}
-            onClick={() => run(async () => { await post('dispatch', { teamIds: picked }); setPicked([]) })}>Điều động đội đã chọn</button>
-        </div>
-      )}
+        {inc.status === 'in_progress' && (
+          <div className="section space-y-2">
+            <div className="section-title">Kết thúc</div>
+            <input className="input" placeholder="Ghi chú đóng sự cố" value={note} onChange={(e) => setNote(e.target.value)} />
+            <button data-testid="btn-close" className="btn btn-ok w-full" disabled={busy} onClick={() => run(() => post('close', { note }))}>Đóng sự cố</button>
+          </div>
+        )}
 
-      {inc.status === 'in_progress' && (
-        <div className="card mt-3 space-y-2">
-          <input className="input" placeholder="Ghi chú đóng sự cố" value={note} onChange={(e) => setNote(e.target.value)} />
-          <button data-testid="btn-close" className="btn btn-green w-full" disabled={busy} onClick={() => run(() => post('close', { note }))}>Đóng sự cố</button>
+        <div className="section">
+          <div className="section-title">Nhật ký</div>
+          {logs.length === 0 && <p className="text-sm text-muted">Chưa có ghi nhận.</p>}
+          <ol className="border-l border-line pl-3">
+            {logs.map((l) => (
+              <li key={l.id} className="relative py-1 text-sm"><i className="absolute -left-[16px] top-[11px] h-2 w-2 bg-ink" aria-hidden />
+                <span className="code mr-2 text-xs text-muted">{fmtTime(l.createdAt).split(' ')[0]}</span><b className="font-semibold">{l.actorName}</b> {l.note || logActionLabel(l.action)}</li>
+            ))}
+          </ol>
         </div>
-      )}
-
-      <div className="card mt-3">
-        <div className="mb-1 text-xs font-semibold uppercase text-slate-500">Nhật ký</div>
-        {logs.map((l) => <div key={l.id} className="border-t border-slate-100 py-1 text-xs"><span className="text-slate-400">{fmtTime(l.createdAt)}</span> <b>{l.actorName}</b> {l.note || l.action}</div>)}
       </div>
     </aside>
   )
