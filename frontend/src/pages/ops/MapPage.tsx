@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { BellRing, MapPin, Phone, Video, X, Copy } from 'lucide-react'
 import { api } from '../../lib/api'
 import type { Assignment, Incident, LogEntry, Team } from '../../lib/types'
-import { PRIORITY } from '../../lib/types'
+import { PRIORITY, logActionLabel } from '../../lib/types'
 import MapView, { MapMarker } from '../../components/MapView'
 import VideoPlayer from '../../components/VideoPlayer'
 import { AssignmentStatus, Chip, ErrorBox, IncidentStatus, PriorityChip, fmtDist, fmtElapsed, fmtTime, priorityEdge, useNow } from '../../components/ui'
@@ -200,7 +200,7 @@ function DetailPanel({ inc, teams, onClose }: { inc: Incident; teams: Team[]; on
           <ol className="border-l border-line pl-3">
             {logs.map((l) => (
               <li key={l.id} className="relative py-1 text-sm"><i className="absolute -left-[16px] top-[11px] h-2 w-2 bg-ink" aria-hidden />
-                <span className="code mr-2 text-xs text-muted">{fmtTime(l.createdAt).split(' ')[0]}</span><b className="font-semibold">{l.actorName}</b> {l.note || l.action}</li>
+                <span className="code mr-2 text-xs text-muted">{fmtTime(l.createdAt).split(' ')[0]}</span><b className="font-semibold">{l.actorName}</b> {l.note || logActionLabel(l.action)}</li>
             ))}
           </ol>
         </div>

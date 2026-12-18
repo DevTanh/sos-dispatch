@@ -34,7 +34,7 @@ export default function OpsLayout() {
     <OpsCtx.Provider value={ops}>
       <div className="flex h-full">
         <aside className="hidden w-56 flex-none flex-col border-r border-line bg-panel md:flex">
-          <div className="flex items-center gap-2 border-b border-line px-4 py-4 font-cond text-xl font-bold"><i className="h-3 w-3 bg-signal" aria-hidden />SOS Dispatch</div>
+          <div className="flex items-center gap-2 border-b border-line px-4 py-4 font-cond text-xl font-bold"><i className="h-3 w-3 bg-signal" aria-hidden />Điều phối SOS</div>
           <nav className="flex-1 py-2">
             {items.map((m) => (
               <NavLink key={m.to} to={m.to} end={m.end} className={({ isActive }) => link(isActive)}>

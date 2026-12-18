@@ -24,7 +24,7 @@ export default function Login() {
   return (
     <div className="grid min-h-full md:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
       <section className="flex flex-col justify-between bg-ink px-6 py-8 text-panel md:px-12 md:py-12">
-        <div className="flex items-center gap-2 font-cond text-xl font-bold"><i className="h-3 w-3 bg-signal" aria-hidden />SOS Dispatch</div>
+        <div className="flex items-center gap-2 font-cond text-xl font-bold"><i className="h-3 w-3 bg-signal" aria-hidden />Điều phối SOS</div>
         <div className="my-10 max-w-md md:my-0">
           <h1 className="font-cond text-4xl font-bold leading-tight md:text-5xl">Điều phối sự cố khẩn cấp theo vị trí thật</h1>
           <p className="mt-4 text-base text-panel/75">Tiếp nhận SOS từ điện thoại, xem hiện trường, giao việc cho đội gần nhất.</p>

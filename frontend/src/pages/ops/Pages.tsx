@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import type { Incident, IncidentType, LogEntry, Team, User } from '../../lib/types'
-import { INCIDENT_STATUS, ROLE_LABEL } from '../../lib/types'
+import { INCIDENT_STATUS, ROLE_LABEL, TEAM_KIND_LABEL, logActionLabel } from '../../lib/types'
 import { ErrorBox, IncidentStatus, PriorityChip, Status, fmtTime } from '../../components/ui'
 import { useOpsData } from './OpsLayout'
 
@@ -72,10 +72,10 @@ export function TeamsPage() {
           <select className="input w-40" value={kind} onChange={(e) => setKind(e.target.value)}><option value="rescue">Cứu nạn</option><option value="medical">Y tế</option><option value="fire">PCCC</option></select>
           <button className="btn btn-ink" disabled={!code || !name}>Thêm đội</button>
         </form>)}
-      <Table head={['Mã', 'Tên đội', 'Loại', 'Trạng thái', 'Kết nối', 'Lần cuối online', ...(admin ? ['Thao tác'] : [])]}>
+      <Table head={['Mã', 'Tên đội', 'Loại đội', 'Trạng thái', 'Kết nối', 'Lần kết nối gần nhất', ...(admin ? ['Thao tác'] : [])]}>
         {teams.map((t) => (
           <tr key={t.id} className={t.active ? '' : 'opacity-50'}>
-            <td className="td">{t.code}</td><td className="td font-semibold">{t.name}</td><td className="td">{t.kind}</td>
+            <td className="td">{t.code}</td><td className="td font-semibold">{t.name}</td><td className="td">{TEAM_KIND_LABEL[t.kind] ?? 'Khác'}</td>
             <td className="td"><Status tone={t.status === 'busy' ? 'amber' : 'green'}>{t.status === 'busy' ? 'Đang xử lý' : 'Sẵn sàng'}</Status></td>
             <td className="td"><Status tone={t.online ? 'green' : 'grey'}>{t.online ? 'Trực tuyến' : 'Ngoại tuyến'}</Status></td>
             <td className="td">{fmtTime(t.lastSeen)}</td>
@@ -92,10 +92,10 @@ export function LogsPage() {
   useEffect(() => { const f = () => api<LogEntry[]>('/logs?limit=300').then(setLogs).catch(() => {}); f(); const t = setInterval(f, 5000); return () => clearInterval(t) }, [])
   return (
     <Page title="Nhật ký điều phối">
-      <Table head={['Thời gian', 'Sự cố', 'Ai', 'Hành động', 'Chuyển trạng thái', 'Ghi chú']}>
+      <Table head={['Thời gian', 'Sự cố', 'Người thực hiện', 'Hành động', 'Chuyển trạng thái', 'Ghi chú']}>
         {logs.map((l) => (
           <tr key={l.id}><td className="td whitespace-nowrap">{fmtTime(l.createdAt)}</td><td className="td"><span className="code text-base">{l.incidentCode}</span></td><td className="td">{l.actorName}</td>
-            <td className="td">{l.action}</td><td className="td">{l.fromStatus && `${INCIDENT_STATUS[l.fromStatus] ?? l.fromStatus} → `}{INCIDENT_STATUS[l.toStatus] ?? l.toStatus}</td><td className="td">{l.note}</td></tr>))}
+            <td className="td">{logActionLabel(l.action)}</td><td className="td">{l.fromStatus && `${INCIDENT_STATUS[l.fromStatus] ?? 'Trạng thái khác'} → `}{INCIDENT_STATUS[l.toStatus] ?? 'Trạng thái khác'}</td><td className="td">{l.note}</td></tr>))}
       </Table>
     </Page>
   )

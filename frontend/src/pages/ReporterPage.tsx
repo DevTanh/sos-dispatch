@@ -155,7 +155,7 @@ export default function ReporterPage() {
               <div className="text-sm text-muted">Mã sự cố của bạn</div>
               <div data-testid="incident-code" className="code text-4xl leading-none">{res?.code}</div>
             </div>
-            <div className="text-right text-sm"><div className="text-muted">Trạng thái</div><div data-testid="track-status" className="font-semibold">{track ? INCIDENT_STATUS[track.status] : '…'}</div></div>
+            <div className="text-right text-sm"><div className="text-muted">Trạng thái</div><div data-testid="track-status" className="font-semibold">{track ? INCIDENT_STATUS[track.status] ?? 'Trạng thái khác' : '…'}</div></div>
           </div>
           {res?.duplicate && <div className="border-l-4 border-warn bg-warn/15 px-3 py-2 text-sm">Đã có tin báo gần vị trí này. Tin của bạn vẫn được ghi nhận.</div>}
 
@@ -177,7 +177,7 @@ export default function ReporterPage() {
             ) : <Steps steps={STEPS.map((s) => s.label)} current={stepIdx} allDone={track?.status === 'closed'} />}
             {track?.assignments.length ? (
               <ul className="mt-2 border-t border-line pt-2 text-sm">
-                {track.assignments.map((a, i) => <li key={i} className="flex justify-between py-1"><span className="font-medium">{a.teamName}</span><span className="text-muted">{ASSIGNMENT_STATUS[a.status]}</span></li>)}
+                {track.assignments.map((a, i) => <li key={i} className="flex justify-between py-1"><span className="font-medium">{a.teamName}</span><span className="text-muted">{ASSIGNMENT_STATUS[a.status] ?? 'Trạng thái nhiệm vụ khác'}</span></li>)}
               </ul>
             ) : null}
           </section>

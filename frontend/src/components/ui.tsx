@@ -15,8 +15,8 @@ export const Status = ({ children, tone = 'grey' }: { children: ReactNode; tone?
 export const Chip = ({ children }: { children: ReactNode }) => (
   <span className="inline-block whitespace-nowrap rounded-sm border border-line bg-white px-1.5 py-px text-xs font-medium text-muted">{children}</span>
 )
-export const IncidentStatus = ({ s }: { s: string }) => <Status tone={incDot[s]}>{INCIDENT_STATUS[s] ?? s}</Status>
-export const AssignmentStatus = ({ s }: { s: string }) => <Status tone={asgDot[s]}>{ASSIGNMENT_STATUS[s] ?? s}</Status>
+export const IncidentStatus = ({ s }: { s: string }) => <Status tone={incDot[s]}>{INCIDENT_STATUS[s] ?? 'Trạng thái khác'}</Status>
+export const AssignmentStatus = ({ s }: { s: string }) => <Status tone={asgDot[s]}>{ASSIGNMENT_STATUS[s] ?? 'Trạng thái nhiệm vụ khác'}</Status>
 
 /** Ưu tiên: mức cao nhất là khối đặc, mức giữa là viền vàng, mức thấp chỉ là chữ. */
 export const PriorityChip = ({ p }: { p: number }) => {
