@@ -17,10 +17,14 @@ Cơ sở pháp lý và quyền của chủ thể dữ liệu cần đối chiế
 - Quy định thời hạn lưu và cơ chế xóa dữ liệu sự cố cũ (hiện chưa có tác vụ tự động xóa).
 - Hộp thoại xin đồng ý rõ ràng trước khi bật camera (hiện dựa vào hộp thoại xin quyền của trình duyệt và dòng thông báo trên trang).
 - Hạn chế khóa Goong Map theo tên miền; không đưa khóa vào mã nguồn (đã cấu hình qua biến môi trường).
+- Khi thử bằng Cloudflare quick tunnel, tên miền đổi mỗi lần chạy nên **chưa thể** giới hạn khóa Goong theo tên miền cố định. Chỉ dùng khóa thử nghiệm và đổi khóa sau buổi thử. Không đưa file `.env` vào repo hay gửi qua kênh công khai.
 
 ## Mô hình bảo mật đã cài đặt
 - HTTPS bắt buộc khi triển khai (Caddy). Mật khẩu băm PBKDF2-HMAC-SHA256 (210.000 vòng), JWT HS256 12 giờ.
 - Phân quyền theo vai trò ở **Backend** (không chỉ ẩn menu): `dispatcher`, `team`, `admin`.
 - Luồng video: token JWT ngắn hạn gắn với **một sự cố** và **một hành động** (phát hoặc xem); MediaMTX gọi Backend để xác thực mỗi yêu cầu; đường dẫn `/internal/*` không được Caddy công khai; Control API của MediaMTX (9997) không mở ra ngoài.
-- Chống lạm dụng SOS: giới hạn theo IP và theo thiết bị; IP lấy từ `X-Forwarded-For` chỉ khi `TRUST_PROXY=true`. **Hạn chế:** nhiều người dùng chung IP của nhà mạng 4G (CGNAT) có thể bị chặn nhầm; kẻ tấn công đổi thiết bị/IP vẫn gửi được — đây là lý do vẫn cần bước xác minh của trực ban.
+- Chống lạm dụng SOS: giới hạn theo IP và theo thiết bị; IP lấy từ `X-Forwarded-For` chỉ khi `TRUST_PROXY=true`. **Hạn chế (chưa kiểm chứng trên mạng 4G thật):** nhiều người dùng chung IP của nhà mạng 4G (CGNAT) có thể bị chặn nhầm; kẻ tấn công đổi thiết bị/IP vẫn gửi được — đây là lý do vẫn cần bước xác minh của trực ban.
 - Giới hạn đăng nhập sai: 10 lần/phút/IP. Truy vấn SQL tham số hóa. Giới hạn kích thước body 1 MB.
+
+## Lưu ý riêng cho môi trường thử bằng tunnel
+Khi thử qua Cloudflare quick tunnel (21/12/2026), các yêu cầu HTTP/WebSocket (gồm vị trí, tên, số điện thoại nếu nhập) đi qua hạ tầng của Cloudflare. Luồng media WebRTC đi trực tiếp trong mạng Wi-Fi. Chỉ dùng dữ liệu mô phỏng khi thử; môi trường triển khai thật không dùng tunnel này.
