@@ -27,3 +27,5 @@ Thumbs.db
 .vscode/
 __pycache__/
 e2e/artifacts/
+cloudflared.exe
+*.exe
