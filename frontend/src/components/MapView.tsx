@@ -39,11 +39,9 @@ export default function MapView(props: Props) {
 }
 
 function pinEl(m: MapMarker, onClick?: () => void) {
-  // Sự cố là hình vuông, đội là hình tròn: phân biệt được cả khi không thấy màu
   const size = m.selected ? 28 : 20
-  const radius = m.kind === 'incident' || m.kind === 'incident-new' ? '3px' : '50%'
   const el = document.createElement('div')
-  el.style.cssText = `width:${size}px;height:${size}px;border-radius:${radius};background:${m.offline ? '#8A948F' : COLORS[m.kind]};border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);cursor:pointer`
+  el.style.cssText = `width:${size}px;height:${size}px;border-radius:50%;background:${m.offline ? '#8A948F' : COLORS[m.kind]};border:3px solid ${m.selected ? '#C7281F' : '#fff'};box-shadow:0 1px 4px rgba(0,0,0,.4);cursor:pointer`
   if (m.kind === 'incident-new') el.classList.add('pin-new')
   if (m.label) {
     const l = document.createElement('div')
@@ -151,13 +149,12 @@ function SimpleMap({ markers, onSelect, className, autoFit = true }: Props) {
         {grid.map((i) => <line key={'v' + i} x1={(W / 8) * i} y1={0} x2={(W / 8) * i} y2={H} stroke="#F5F6F1" strokeWidth={i % 2 ? 3 : 8} />)}
         {grid.map((i) => <line key={'h' + i} x1={0} y1={(H / 8) * i} x2={W} y2={(H / 8) * i} stroke="#F5F6F1" strokeWidth={i % 2 ? 3 : 8} />)}
         {markers.map((m) => {
-          const sq = m.kind === 'incident' || m.kind === 'incident-new'
           const r = m.selected ? 14 : 10
           const fill = m.offline ? '#8A948F' : COLORS[m.kind]
           return (
             <g key={m.id} transform={`translate(${px(m.lng)},${py(m.lat)})`} className="cursor-pointer" onClick={() => onSelect?.(m.id)}>
               {m.kind === 'incident-new' && <circle r="22" fill={COLORS[m.kind]} opacity=".25"><animate attributeName="r" from="12" to="30" dur="1.6s" repeatCount="indefinite" /></circle>}
-              {sq ? <rect x={-r} y={-r} width={r * 2} height={r * 2} rx="3" fill={fill} stroke="#fff" strokeWidth="3" /> : <circle r={r} fill={fill} stroke="#fff" strokeWidth="3" />}
+              <circle r={r} fill={fill} stroke={m.selected ? '#C7281F' : '#fff'} strokeWidth={m.selected ? 4 : 3} />
               {m.label && (
                 <g transform="translate(18,-4)">
                   <rect x="0" y="-13" rx="2" width={m.label.length * 7.4 + 12} height="20" fill="#1E2A27" />

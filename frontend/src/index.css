@@ -29,5 +29,8 @@ body { @apply bg-paper font-sans text-ink antialiased; font-variant-numeric: tab
 
 /* Nhấp nháy chỉ dùng cho sự cố mới chưa xử lý */
 @keyframes new-ping { 0% { box-shadow: 0 0 0 0 rgba(199,40,31,.55); } 100% { box-shadow: 0 0 0 18px rgba(199,40,31,0); } }
+@keyframes new-row-ping { 0%, 100% { box-shadow: inset 0 0 0 2px rgba(199,40,31,.75); } 50% { box-shadow: inset 0 0 0 2px rgba(199,40,31,.15); } }
 .pin-new { animation: new-ping 1.6s ease-out infinite; }
-@media (prefers-reduced-motion: reduce) { .pin-new { animation: none; } * { scroll-behavior: auto !important; } }
+.new-incident-row { animation: new-row-ping 1.6s ease-in-out infinite; }
+.incident-row-selected { outline: 2px solid #C7281F; outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) { .pin-new, .new-incident-row { animation: none; } * { scroll-behavior: auto !important; } }

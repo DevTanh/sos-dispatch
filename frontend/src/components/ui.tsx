@@ -43,12 +43,19 @@ export function useNow(ms = 1000) {
 
 export const fmtTime = (iso?: string | null) => (iso ? new Date(iso).toLocaleString('vi-VN', { hour12: false }) : '—')
 export const fmtDist = (m?: number) => (m == null ? '' : m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`)
-/** Thời gian đã trôi qua dạng mm:ss (hoặc h:mm:ss). */
-export const fmtElapsed = (iso: string, now: number) => {
-  const s = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 1000))
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60
-  const mm = String(m).padStart(2, '0'), ss = String(r).padStart(2, '0')
-  return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`
+/** Thời điểm tương đối tính từ lúc sự cố được báo. */
+export const fmtTimeAgo = (iso: string, now: number) => {
+  const timestamp = new Date(iso).getTime()
+  if (!Number.isFinite(timestamp)) return '—'
+
+  const minutes = Math.floor(Math.max(0, now - timestamp) / 60_000)
+  if (minutes < 1) return 'Vừa xong'
+
+  const days = Math.floor(minutes / 1440)
+  const hours = Math.floor((minutes % 1440) / 60)
+  if (days) return hours ? `${days} ngày ${hours} giờ trước` : `${days} ngày trước`
+  if (hours) return `${hours} giờ trước`
+  return `${minutes} phút trước`
 }
 
 /** Bíp ngắn khi có SOS mới (WebAudio). */
