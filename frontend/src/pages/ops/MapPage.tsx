@@ -72,8 +72,8 @@ export default function MapPage() {
         <div data-testid="sos-alert" role="alert" className="flex flex-wrap items-center justify-between gap-2 bg-signal px-4 py-2 text-white">
           <span className="inline-flex items-center gap-2 font-semibold"><BellRing size={18} aria-hidden />SOS mới <span className="code text-lg">{alertInc.code}</span>{alertInc.reporterName && <span className="font-normal">· {alertInc.reporterName}</span>}</span>
           <span className="flex gap-2">
-            <button className="btn min-h-[32px] bg-white py-1 text-signal-dark hover:bg-panel" onClick={() => { select(alertInc.id); dismissAlert() }}>Mở sự cố</button>
-            <button className="btn min-h-[32px] border-white/60 py-1 text-white hover:bg-white/10" onClick={dismissAlert}>Bỏ qua</button>
+            <button className="btn bg-white text-signal-dark hover:bg-paper" onClick={() => { select(alertInc.id); dismissAlert() }}>Mở sự cố</button>
+            <button className="btn border-white/60 text-white hover:bg-white/10" onClick={dismissAlert}>Bỏ qua</button>
           </span>
         </div>
       )}
@@ -85,7 +85,7 @@ export default function MapPage() {
             {queue.map((i) => (
               <button key={i.id} data-testid="incident-row" onClick={() => select(i.id)} aria-current={i.id === selId}
                 className={`relative block w-full border-b border-line/70 py-2.5 pl-5 pr-3 text-left hover:bg-white ${i.id === selId ? 'bg-white incident-row-selected' : i.status === 'new' && !viewedIncidents.has(i.id) ? 'new-incident-row' : ''}`}>
-                <i className={`absolute inset-y-0 left-0 w-1.5 ${priorityEdge(i.priority)}`} aria-hidden />
+                <i className={`absolute inset-y-0 left-0 ${priorityEdge(i.priority)}`} aria-hidden />
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="code text-lg leading-none">{i.code}</span>
                   <span className="code text-sm text-muted" title="Thời điểm báo tin">{fmtTimeAgo(i.createdAt, now)}</span>
@@ -174,7 +174,7 @@ function DetailPanel({ inc, teams, onClose }: { inc: Incident; teams: Team[]; on
           <Row k="Nhận lúc">{fmtTime(inc.createdAt)}</Row>
           <Row k="Loại">{inc.typeName || 'Chưa phân loại'}</Row>
         </dl>
-        {inc.duplicateOf && <div className="mb-3 border-l-4 border-warn bg-warn/15 px-3 py-2 text-sm">Nghi trùng với sự cố #{inc.duplicateOf} (cùng khu vực trong 15 phút). Kiểm tra trước khi điều động.</div>}
+        {inc.duplicateOf && <div className="mb-3 note note-warn">Nghi trùng với sự cố #{inc.duplicateOf} (cùng khu vực trong 15 phút). Kiểm tra trước khi điều động.</div>}
         <ErrorBox msg={err} />
 
         {inc.status === 'new' && (

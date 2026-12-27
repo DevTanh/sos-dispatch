@@ -4,17 +4,24 @@
 
 html, body, #root { height: 100%; }
 body { @apply bg-paper font-sans text-ink antialiased; font-variant-numeric: tabular-nums; }
-:focus-visible { outline: 2px solid theme('colors.ink'); outline-offset: 2px; }
+:focus-visible { outline: 2px solid rgb(var(--primary)); outline-offset: 2px; }
 
-/* Nút: nền mực cho hành động chính; màu tín hiệu chỉ dùng khi có nguy cơ */
-.btn { @apply inline-flex min-h-[40px] items-center justify-center gap-2 rounded border border-transparent px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45; }
-.btn-ink { @apply bg-ink text-panel hover:bg-black; }
-.btn-ok { @apply bg-ok text-white hover:bg-ok-dark; }
-.btn-danger { @apply bg-signal text-white hover:bg-signal-dark; }
-.btn-line { @apply border-ink/40 bg-transparent text-ink hover:bg-ink/5; }
-.btn-lg { @apply min-h-[56px] text-base; }
+/* Nút: 28 / 32 / 36px; màn hình cảm ứng tối thiểu 44px (ngoại lệ khẩn cấp E2) */
+.btn { @apply inline-flex min-h-[32px] items-center justify-center gap-2 rounded border border-transparent px-3 py-1 text-sm font-medium tracking-[-0.01em] transition-colors disabled:cursor-not-allowed disabled:border-line disabled:bg-[#fafafa] disabled:text-[#a3a3a3]; }
+.btn-ink, .btn-ok { @apply bg-primary text-white enabled:hover:bg-primary-hover enabled:active:brightness-90; }
+.btn-danger { @apply border-signal bg-panel text-signal-dark enabled:hover:bg-paper; }
+.btn-line { @apply border-line bg-panel text-ink shadow-sm enabled:hover:bg-paper enabled:active:bg-line; }
+a.btn-line:hover { @apply bg-paper; }
+.btn-lg { @apply min-h-[36px] px-4 text-base; }
+@media (pointer: coarse) { .btn { min-height: 44px; } .btn-lg { min-height: 56px; } .input { min-height: 44px; } }
 
-.input { @apply w-full rounded border border-line bg-white px-3 py-2 text-sm text-ink placeholder:text-muted/70 focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink; }
+/* Thông báo: nền trung tính, màu chỉ ở vạch 2px */
+.note { @apply rounded-sm border border-l-2 border-line bg-panel px-3 py-2 text-sm text-ink; }
+.note-warn { @apply border-l-warn; }
+.note-danger { @apply border-l-signal; }
+.note-ok { @apply border-l-ok; }
+
+.input { @apply w-full rounded border border-line bg-white px-3 py-2 text-sm text-ink placeholder:text-muted/70 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary; }
 .label { @apply mb-1 block text-sm font-medium text-ink; }
 
 /* Mặt bảng phẳng, phân vùng bằng đường kẻ thay cho thẻ đổ bóng */

@@ -111,11 +111,11 @@ export default function ReporterPage() {
 
   return (
     <div className="mx-auto flex min-h-full max-w-md flex-col bg-panel" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
-      <div className="border-b border-line bg-warn/20 px-4 py-3 text-sm">
+      <div className="border-b border-l-2 border-line border-l-warn bg-panel px-4 py-3 text-sm">
         <p><b>Nguyên mẫu nghiên cứu</b>, không thay thế tổng đài khẩn cấp. Nếu đang nguy hiểm thật, hãy gọi ngay:</p>
         <div className="mt-2 grid grid-cols-3 gap-2">
           {['113', '114', '115'].map((n) => (
-            <a key={n} href={`tel:${n}`} className="btn btn-line min-h-[44px] bg-white/60 font-cond text-xl font-bold"><Phone size={16} aria-hidden />{n}</a>
+            <a key={n} href={`tel:${n}`} className="btn btn-line min-h-[44px]  font-cond text-xl font-bold"><Phone size={16} aria-hidden />{n}</a>
           ))}
         </div>
       </div>
@@ -124,7 +124,7 @@ export default function ReporterPage() {
         <main className="flex flex-1 flex-col gap-5 px-4 pb-8 pt-5">
           <h1 className="font-cond text-3xl font-bold leading-none">Báo tin khẩn cấp</h1>
 
-          <div className={`flex items-center gap-3 border-l-4 px-3 py-2 text-sm ${fix ? 'border-ok bg-ok/10' : 'border-warn bg-warn/15'}`} role="status">
+          <div className={`flex items-center gap-3 note ${fix ? 'note-ok' : 'note-warn'}`} role="status">
             {fix ? <MapPin size={18} className="flex-none text-ok" aria-hidden /> : gpsErr ? <MapPinOff size={18} className="flex-none text-warn-ink" aria-hidden /> : <Loader2 size={18} className="flex-none animate-spin" aria-hidden />}
             {fix
               ? <div><div className="font-semibold">Đã xác định vị trí của bạn</div><div className="text-muted">{fix.lat.toFixed(5)}, {fix.lng.toFixed(5)} · sai số <span className="font-semibold text-ink">±{Math.round(fix.acc)} m</span></div></div>
@@ -133,7 +133,7 @@ export default function ReporterPage() {
 
           <div className="flex flex-col items-center gap-3 py-2">
             <button data-testid="sos-button" onClick={sendSOS} disabled={phase === 'sending'} aria-label="Gửi SOS: đồng ý chia sẻ vị trí, camera và micro"
-              className="flex h-52 w-52 items-center justify-center rounded-full bg-signal font-cond text-7xl font-extrabold tracking-wide text-white shadow-[0_0_0_8px_#F5F6F1,0_0_0_11px_#C7281F] active:bg-signal-dark disabled:opacity-70">
+              className="flex h-52 w-52 items-center justify-center rounded-full bg-signal font-cond text-7xl font-extrabold tracking-wide text-white shadow-[0_0_0_8px_#fff,0_0_0_11px_#C7281F] active:bg-signal-dark disabled:opacity-70">
               {phase === 'sending' ? <Loader2 size={48} className="animate-spin" aria-hidden /> : 'SOS'}
             </button>
             <p className="max-w-[18rem] text-center text-sm text-muted">Bấm để đồng ý gửi vị trí và phát hình ảnh trực tiếp. Trình duyệt sẽ hỏi quyền camera và micro.</p>
@@ -157,7 +157,7 @@ export default function ReporterPage() {
             </div>
             <div className="text-right text-sm"><div className="text-muted">Trạng thái</div><div data-testid="track-status" className="font-semibold">{track ? INCIDENT_STATUS[track.status] ?? 'Trạng thái khác' : '…'}</div></div>
           </div>
-          {res?.duplicate && <div className="border-l-4 border-warn bg-warn/15 px-3 py-2 text-sm">Đã có tin báo gần vị trí này. Tin của bạn vẫn được ghi nhận.</div>}
+          {res?.duplicate && <div className="note note-warn">Đã có tin báo gần vị trí này. Tin của bạn vẫn được ghi nhận.</div>}
 
           <div className="relative aspect-video overflow-hidden rounded bg-ink">
             <video ref={preview} muted playsInline autoPlay className="h-full w-full object-cover" />

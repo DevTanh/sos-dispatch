@@ -26,7 +26,7 @@ export default function OpsLayout() {
   if (!user) return <Navigate to="/login" replace />
   if (user.role === 'team') return <Navigate to="/team" replace />
   const items = MENU.filter((m) => m.roles.includes(user.role))
-  const link = (active: boolean) => `flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium ${active ? 'bg-ink text-panel' : 'text-ink hover:bg-ink/10'}`
+  const link = (active: boolean) => `flex items-center gap-2.5 border-l-2 px-4 py-2 text-sm font-medium ${active ? 'border-primary bg-paper text-ink' : 'border-transparent text-muted hover:bg-paper hover:text-ink'}`
   const live = (
     <span className="inline-flex items-center gap-1.5"><i className={`h-2 w-2 rounded-full ${ops.connected ? 'bg-ok' : 'bg-signal'}`} aria-hidden />{ops.connected ? 'Thời gian thực: đã kết nối' : 'Mất kết nối, đang thử lại'}</span>
   )
@@ -51,7 +51,7 @@ export default function OpsLayout() {
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex items-center gap-1 overflow-x-auto border-b border-line bg-panel px-2 py-2 text-sm md:hidden">
-            {items.map((m) => <NavLink key={m.to} to={m.to} end={m.end} className={({ isActive }) => `whitespace-nowrap rounded px-3 py-1.5 font-medium ${isActive ? 'bg-ink text-panel' : ''}`}>{m.label}</NavLink>)}
+            {items.map((m) => <NavLink key={m.to} to={m.to} end={m.end} className={({ isActive }) => `whitespace-nowrap rounded px-3 py-1.5 font-medium ${isActive ? 'bg-primary text-white' : ''}`}>{m.label}</NavLink>)}
             <button className="link ml-auto px-2" onClick={logout}>Thoát</button>
           </div>
           <Outlet />

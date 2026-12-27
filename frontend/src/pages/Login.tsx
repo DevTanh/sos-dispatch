@@ -23,7 +23,7 @@ export default function Login() {
   }
   return (
     <div className="grid min-h-full md:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
-      <section className="flex flex-col justify-between bg-ink px-6 py-8 text-panel md:px-12 md:py-12">
+      <section className="flex flex-col justify-between bg-primary px-6 py-8 text-white md:px-12 md:py-12">
         <div className="flex items-center gap-2 font-cond text-xl font-bold"><i className="h-3 w-3 bg-signal" aria-hidden />Điều phối SOS</div>
         <div className="my-10 max-w-md md:my-0">
           <h1 className="font-cond text-4xl font-bold leading-tight md:text-5xl">Điều phối sự cố khẩn cấp theo vị trí thật</h1>
@@ -46,8 +46,6 @@ export default function Login() {
             <label className="label" htmlFor="password">Mật khẩu</label>
             <input id="password" className="input" type="password" value={p} onChange={(e) => setP(e.target.value)} autoComplete="current-password" name="password" />
           </div>
-          <button className="btn btn-ink w-full" disabled={busy || !u || !p}>{busy ? 'Đang đăng nhập…' : 'Đăng nhập'}</button>
-          <a href="/" className="link inline-flex items-center gap-1 text-sm"><ArrowLeft size={14} aria-hidden />Về trang báo tin khẩn cấp</a>
         </form>
       </main>
     </div>

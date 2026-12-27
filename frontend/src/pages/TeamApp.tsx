@@ -65,7 +65,7 @@ export default function TeamApp() {
 
   return (
     <div className="mx-auto flex min-h-full max-w-md flex-col bg-panel" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
-      <header className="flex items-center justify-between bg-ink px-4 py-3 text-panel">
+      <header className="flex items-center justify-between bg-primary px-4 py-3 text-white">
         <div>
           <div className="font-cond text-xl font-bold leading-tight" data-testid="team-name">{user.teamName || user.fullName}</div>
           <div className="mt-0.5 inline-flex items-center gap-1.5 text-xs text-panel/75" role="status"><i className={`h-2 w-2 rounded-full ${connected ? 'bg-[#5FD0A8]' : 'bg-signal'}`} aria-hidden />{connected ? 'Đang kết nối' : 'Mất kết nối, đang thử lại…'}</div>
@@ -88,7 +88,7 @@ export default function TeamApp() {
             <div className="-mx-4 border-t border-line">
               {list.map((a) => (
                 <button key={a.id} data-testid="assignment-card" className="relative block w-full border-b border-line py-3 pl-6 pr-4 text-left active:bg-white" onClick={() => setSel(a.id)}>
-                  <i className={`absolute inset-y-0 left-0 w-1.5 ${priorityEdge(a.incident?.priority ?? 1)}`} aria-hidden />
+                  <i className={`absolute inset-y-0 left-0 ${priorityEdge(a.incident?.priority ?? 1)}`} aria-hidden />
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="code text-xl leading-none">{a.incident?.code}</span>
                     <AssignmentStatus s={a.status} />
@@ -116,7 +116,7 @@ export default function TeamApp() {
             {cur.incident && <a className="btn btn-line btn-lg" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${cur.incident.lat},${cur.incident.lng}`}><Navigation size={18} aria-hidden />Chỉ đường</a>}
             <section aria-label="Tiến độ nhiệm vụ">
               {cur.status === 'rejected'
-                ? <p className="border-l-4 border-signal bg-signal/10 px-3 py-2 text-sm">Bạn đã từ chối nhiệm vụ này.</p>
+                ? <p className="note note-danger">Bạn đã từ chối nhiệm vụ này.</p>
                 : <Steps steps={STEPS.map((s) => STEP_LABEL[s])} current={Math.max(0, STEPS.indexOf(cur.status))} allDone={cur.status === 'completed'} />}
             </section>
             {cur.status !== 'completed' && cur.status !== 'rejected' && (

@@ -9,7 +9,7 @@ const asgDot: Record<string, keyof typeof DOT> = { assigned: 'amber', accepted: 
 
 export const Status = ({ children, tone = 'grey' }: { children: ReactNode; tone?: keyof typeof DOT }) => (
   <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-medium">
-    <i className={`inline-block h-2.5 w-2.5 rounded-sm ${DOT[tone]}`} aria-hidden />{children}
+    <i className={`inline-block h-1.5 w-1.5 rounded-full ${DOT[tone]}`} aria-hidden />{children}
   </span>
 )
 export const Chip = ({ children }: { children: ReactNode }) => (
@@ -25,11 +25,11 @@ export const PriorityChip = ({ p }: { p: number }) => {
   if (p === 2) return <span className={`${base} border border-warn text-warn-ink`}>{PRIORITY[p]}</span>
   return <span className={`${base} text-muted`}>{PRIORITY[p] ?? p}</span>
 }
-export const priorityEdge = (p: number) => (p === 3 ? 'bg-signal' : p === 2 ? 'bg-warn' : 'bg-line')
+export const priorityEdge = (p: number) => (p === 3 ? 'w-1.5 bg-signal' : p === 2 ? 'w-0.5 bg-warn' : 'w-0.5 bg-line')
 
 export function ErrorBox({ msg }: { msg: string }) {
   return msg ? (
-    <div role="alert" className="flex items-start gap-2 border-l-4 border-signal bg-signal/10 px-3 py-2 text-sm text-ink">
+    <div role="alert" className="flex items-start gap-2 note note-danger">
       <AlertTriangle size={16} className="mt-0.5 flex-none text-signal" aria-hidden />{msg}
     </div>
   ) : null
@@ -78,7 +78,7 @@ export function Steps({ steps, current, allDone = false }: { steps: string[]; cu
         return (
           <li key={label} className="relative flex items-center gap-3 py-2 pl-0">
             {i < steps.length - 1 && <i className={`absolute left-[7px] top-[26px] h-full w-0.5 ${done ? 'bg-ink' : 'bg-line'}`} aria-hidden />}
-            <i className={`relative z-10 box-border h-4 w-4 flex-none rounded-sm border-2 ${done ? 'border-ink bg-ink' : now ? 'border-ink bg-warn' : 'border-line bg-panel'}`} aria-hidden />
+            <i className={`relative z-10 box-border h-4 w-4 flex-none rounded-sm border-2 ${done ? 'border-primary bg-primary' : now ? 'border-primary bg-warn' : 'border-line bg-panel'}`} aria-hidden />
             <span className={`text-base ${now ? 'font-semibold' : done ? '' : 'text-muted'}`}>{label}{now && <span className="sr-only"> (hiện tại)</span>}</span>
           </li>
         )
