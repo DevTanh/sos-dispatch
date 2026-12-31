@@ -6,28 +6,63 @@ import type { Assignment, Incident, LogEntry, Team } from '../../lib/types'
 import { PRIORITY, logActionLabel } from '../../lib/types'
 import MapView, { MapMarker } from '../../components/MapView'
 import VideoPlayer from '../../components/VideoPlayer'
-import { AssignmentStatus, Chip, ErrorBox, IncidentStatus, PriorityChip, fmtDist, fmtElapsed, fmtTime, priorityEdge, useNow } from '../../components/ui'
+import { AssignmentStatus, Chip, ErrorBox, IncidentStatus, PriorityChip, Status, fmtDist, fmtTime, fmtTimeAgo, priorityEdge, useNow } from '../../components/ui'
 import { useOpsData } from './OpsLayout'
+
+const VIEWED_INCIDENTS_KEY = 'sos-dispatch:viewed-incidents'
+
+function loadViewedIncidents() {
+  try {
+    const stored = localStorage.getItem(VIEWED_INCIDENTS_KEY)
+    if (!stored) return new Set<number>()
+
+    const ids: unknown = JSON.parse(stored)
+    if (!Array.isArray(ids) || !ids.every((id): id is number => Number.isSafeInteger(id))) {
+      console.error('Ignoring invalid saved SOS viewed-state data.')
+      return new Set<number>()
+    }
+    return new Set(ids)
+  } catch (error) {
+    console.error('Could not load saved SOS viewed-state data.', error)
+    return new Set<number>()
+  }
+}
 
 export default function MapPage() {
   const { incidents, teams, alertInc, dismissAlert } = useOpsData()
   const [params, setParams] = useSearchParams()
+  const [viewedIncidents, setViewedIncidents] = useState<Set<number>>(loadViewedIncidents)
   const selId = Number(params.get('incident')) || null
-  const select = useCallback((id: number | null) => setParams(id ? { incident: String(id) } : {}), [setParams])
-  const now = useNow(1000)
+  const select = useCallback((id: number | null) => {
+    if (id !== null) setViewedIncidents((viewed) => new Set(viewed).add(id))
+    setParams(id ? { incident: String(id) } : {})
+  }, [setParams])
+  const now = useNow(60_000)
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(VIEWED_INCIDENTS_KEY, JSON.stringify([...viewedIncidents]))
+    } catch (error) {
+      console.error('Could not save SOS viewed-state data.', error)
+    }
+  }, [viewedIncidents])
+
+  useEffect(() => {
+    if (selId !== null) setViewedIncidents((viewed) => new Set(viewed).add(selId))
+  }, [selId])
 
   const sel = incidents.find((i) => i.id === selId) ?? null
   // Hàng đợi: ưu tiên cao trước, cùng mức thì chờ lâu hơn trước
   const queue = useMemo(() => [...incidents].sort((a, b) => b.priority - a.priority || +new Date(a.createdAt) - +new Date(b.createdAt)), [incidents])
   const markers = useMemo<MapMarker[]>(() => {
     const m: MapMarker[] = incidents.map((i) => ({
-      id: 'i' + i.id, lat: i.lat, lng: i.lng, kind: i.status === 'new' ? 'incident-new' : 'incident', label: i.code, selected: i.id === selId,
+      id: 'i' + i.id, lat: i.lat, lng: i.lng, kind: i.status === 'new' && !viewedIncidents.has(i.id) ? 'incident-new' : 'incident', label: i.code, selected: i.id === selId,
     }))
     teams.filter((t) => t.lat != null && t.active).forEach((t) => m.push({
       id: 't' + t.id, lat: t.lat!, lng: t.lng!, kind: t.status === 'busy' ? 'team-busy' : 'team', label: t.name, offline: !t.online,
     }))
     return m
-  }, [incidents, teams, selId])
+  }, [incidents, teams, selId, viewedIncidents])
 
   const onSelect = useCallback((id: string) => { if (id[0] === 'i') select(Number(id.slice(1))) }, [select])
 
@@ -37,8 +72,8 @@ export default function MapPage() {
         <div data-testid="sos-alert" role="alert" className="flex flex-wrap items-center justify-between gap-2 bg-signal px-4 py-2 text-white">
           <span className="inline-flex items-center gap-2 font-semibold"><BellRing size={18} aria-hidden />SOS mới <span className="code text-lg">{alertInc.code}</span>{alertInc.reporterName && <span className="font-normal">· {alertInc.reporterName}</span>}</span>
           <span className="flex gap-2">
-            <button className="btn min-h-[32px] bg-white py-1 text-signal-dark hover:bg-panel" onClick={() => { select(alertInc.id); dismissAlert() }}>Mở sự cố</button>
-            <button className="btn min-h-[32px] border-white/60 py-1 text-white hover:bg-white/10" onClick={dismissAlert}>Bỏ qua</button>
+            <button className="btn bg-white text-signal-dark hover:bg-paper" onClick={() => { select(alertInc.id); dismissAlert() }}>Mở sự cố</button>
+            <button className="btn border-white/60 text-white hover:bg-white/10" onClick={dismissAlert}>Bỏ qua</button>
           </span>
         </div>
       )}
@@ -49,15 +84,15 @@ export default function MapPage() {
             {queue.length === 0 && <p className="px-4 py-6 text-sm text-muted">Chưa có sự cố nào. Khi có người bấm SOS, tin sẽ hiện ở đây cùng âm báo.</p>}
             {queue.map((i) => (
               <button key={i.id} data-testid="incident-row" onClick={() => select(i.id)} aria-current={i.id === selId}
-                className={`relative block w-full border-b border-line/70 py-2.5 pl-5 pr-3 text-left hover:bg-white ${i.id === selId ? 'bg-white' : ''}`}>
-                <i className={`absolute inset-y-0 left-0 w-1.5 ${priorityEdge(i.priority)}`} aria-hidden />
+                className={`relative block w-full border-b border-line/70 py-2.5 pl-5 pr-3 text-left hover:bg-white ${i.id === selId ? 'bg-white incident-row-selected' : i.status === 'new' && !viewedIncidents.has(i.id) ? 'new-incident-row' : ''}`}>
+                <i className={`absolute inset-y-0 left-0 ${priorityEdge(i.priority)}`} aria-hidden />
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="code text-lg leading-none">{i.code}</span>
-                  <span className="code text-sm text-muted" title="Thời gian từ lúc nhận tin">{fmtElapsed(i.createdAt, now)}</span>
+                  <span className="code text-sm text-muted" title="Thời điểm báo tin">{fmtTimeAgo(i.createdAt, now)}</span>
                 </div>
                 <div className="mt-1 truncate text-sm">{i.typeName || 'Chưa phân loại'}</div>
                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <IncidentStatus s={i.status} />
+                  {i.status === 'new' && viewedIncidents.has(i.id) ? <Status tone="grey">Đã xem</Status> : <IncidentStatus s={i.status} />}
                   {i.streamActive && <span className="inline-flex items-center gap-1 text-xs font-medium text-signal"><Video size={12} aria-hidden />Có video</span>}
                   {i.duplicateOf && <span className="text-xs font-medium text-warn-ink">Nghi trùng</span>}
                 </div>
@@ -139,7 +174,7 @@ function DetailPanel({ inc, teams, onClose }: { inc: Incident; teams: Team[]; on
           <Row k="Nhận lúc">{fmtTime(inc.createdAt)}</Row>
           <Row k="Loại">{inc.typeName || 'Chưa phân loại'}</Row>
         </dl>
-        {inc.duplicateOf && <div className="mb-3 border-l-4 border-warn bg-warn/15 px-3 py-2 text-sm">Nghi trùng với sự cố #{inc.duplicateOf} (cùng khu vực trong 15 phút). Kiểm tra trước khi điều động.</div>}
+        {inc.duplicateOf && <div className="mb-3 note note-warn">Nghi trùng với sự cố #{inc.duplicateOf} (cùng khu vực trong 15 phút). Kiểm tra trước khi điều động.</div>}
         <ErrorBox msg={err} />
 
         {inc.status === 'new' && (

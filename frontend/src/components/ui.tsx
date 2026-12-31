@@ -9,7 +9,7 @@ const asgDot: Record<string, keyof typeof DOT> = { assigned: 'amber', accepted: 
 
 export const Status = ({ children, tone = 'grey' }: { children: ReactNode; tone?: keyof typeof DOT }) => (
   <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-medium">
-    <i className={`inline-block h-2.5 w-2.5 rounded-sm ${DOT[tone]}`} aria-hidden />{children}
+    <i className={`inline-block h-1.5 w-1.5 rounded-full ${DOT[tone]}`} aria-hidden />{children}
   </span>
 )
 export const Chip = ({ children }: { children: ReactNode }) => (
@@ -25,11 +25,11 @@ export const PriorityChip = ({ p }: { p: number }) => {
   if (p === 2) return <span className={`${base} border border-warn text-warn-ink`}>{PRIORITY[p]}</span>
   return <span className={`${base} text-muted`}>{PRIORITY[p] ?? p}</span>
 }
-export const priorityEdge = (p: number) => (p === 3 ? 'bg-signal' : p === 2 ? 'bg-warn' : 'bg-line')
+export const priorityEdge = (p: number) => (p === 3 ? 'w-1.5 bg-signal' : p === 2 ? 'w-0.5 bg-warn' : 'w-0.5 bg-line')
 
 export function ErrorBox({ msg }: { msg: string }) {
   return msg ? (
-    <div role="alert" className="flex items-start gap-2 border-l-4 border-signal bg-signal/10 px-3 py-2 text-sm text-ink">
+    <div role="alert" className="flex items-start gap-2 note note-danger">
       <AlertTriangle size={16} className="mt-0.5 flex-none text-signal" aria-hidden />{msg}
     </div>
   ) : null
@@ -43,12 +43,19 @@ export function useNow(ms = 1000) {
 
 export const fmtTime = (iso?: string | null) => (iso ? new Date(iso).toLocaleString('vi-VN', { hour12: false }) : '—')
 export const fmtDist = (m?: number) => (m == null ? '' : m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`)
-/** Thời gian đã trôi qua dạng mm:ss (hoặc h:mm:ss). */
-export const fmtElapsed = (iso: string, now: number) => {
-  const s = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 1000))
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60
-  const mm = String(m).padStart(2, '0'), ss = String(r).padStart(2, '0')
-  return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`
+/** Thời điểm tương đối tính từ lúc sự cố được báo. */
+export const fmtTimeAgo = (iso: string, now: number) => {
+  const timestamp = new Date(iso).getTime()
+  if (!Number.isFinite(timestamp)) return '—'
+
+  const minutes = Math.floor(Math.max(0, now - timestamp) / 60_000)
+  if (minutes < 1) return 'Vừa xong'
+
+  const days = Math.floor(minutes / 1440)
+  const hours = Math.floor((minutes % 1440) / 60)
+  if (days) return hours ? `${days} ngày ${hours} giờ trước` : `${days} ngày trước`
+  if (hours) return `${hours} giờ trước`
+  return `${minutes} phút trước`
 }
 
 /** Bíp ngắn khi có SOS mới (WebAudio). */
@@ -71,7 +78,7 @@ export function Steps({ steps, current, allDone = false }: { steps: string[]; cu
         return (
           <li key={label} className="relative flex items-center gap-3 py-2 pl-0">
             {i < steps.length - 1 && <i className={`absolute left-[7px] top-[26px] h-full w-0.5 ${done ? 'bg-ink' : 'bg-line'}`} aria-hidden />}
-            <i className={`relative z-10 box-border h-4 w-4 flex-none rounded-sm border-2 ${done ? 'border-ink bg-ink' : now ? 'border-ink bg-warn' : 'border-line bg-panel'}`} aria-hidden />
+            <i className={`relative z-10 box-border h-4 w-4 flex-none rounded-sm border-2 ${done ? 'border-primary bg-primary' : now ? 'border-primary bg-warn' : 'border-line bg-panel'}`} aria-hidden />
             <span className={`text-base ${now ? 'font-semibold' : done ? '' : 'text-muted'}`}>{label}{now && <span className="sr-only"> (hiện tại)</span>}</span>
           </li>
         )

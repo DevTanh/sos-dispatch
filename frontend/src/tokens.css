@@ -1,0 +1,9 @@
+/* Token màu (kênh RGB để Tailwind dùng được độ mờ). Đổi giao diện tại đây. */
+:root {
+  --primary: 13 59 59;  --primary-hover: 8 42 42;
+  --ink: 23 28 28;      --muted: 89 99 99;
+  --paper: 244 245 245; --panel: 255 255 255; --line: 226 230 230;
+  --signal: 199 40 31;  --signal-dark: 163 30 22;
+  --warn: 224 161 0;    --warn-ink: 125 83 0;
+  --ok: 31 111 92;      --ok-dark: 23 89 74;
+}
